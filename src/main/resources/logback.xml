@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<configuration>
+
+    <!--
+        Виводити внутрішні помилки конфігурації Logback у консоль.
+        Корисно, якщо logback.xml написаний неправильно.
+    -->
+    <statusListener class="ch.qos.logback.core.status.OnConsoleStatusListener"/>
+
+    <!--
+        Змінні, щоб не дублювати значення по всьому файлу.
+    -->
+    <property name="APP_NAME" value="my-application"/>
+    <property name="LOG_DIR" value="logs"/>
+    <property name="LOG_FILE" value="${LOG_DIR}/${APP_NAME}.log"/>
+
+    <!--
+        Єдиний шаблон логів.
+
+        %d        — дата і час
+        %-5level  — рівень: INFO, DEBUG, ERROR
+        [%thread] — потік
+        %logger   — імʼя логера / класу
+        %msg      — повідомлення
+        %n        — новий рядок
+    -->
+    <property
+            name="LOG_PATTERN"
+            value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"
+    />
+
+    <!--
+        CONSOLE appender — вивід логів у консоль.
+    -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+
+        <!--
+            target може бути:
+            System.out
+            System.err
+        -->
+        <target>System.out</target>
+
+        <encoder>
+            <charset>UTF-8</charset>
+            <pattern>${LOG_PATTERN}</pattern>
+        </encoder>
+    </appender>
+
+    <!--
+        FILE appender — простий запис у файл.
+        Пише всі логи в один файл logs/my-application.log.
+    -->
+    <appender name="FILE" class="ch.qos.logback.core.FileAppender">
+        <file>${LOG_FILE}</file>
+
+        <!-- true — дописувати в існуючий файл, а не перезаписувати -->
+        <append>true</append>
+
+        <encoder>
+            <charset>UTF-8</charset>
+            <pattern>${LOG_PATTERN}</pattern>
+        </encoder>
+    </appender>
+
+    <!--
+        ROLLING_FILE appender — правильніший варіант для реального застосунку.
+        Він автоматично архівує старі логи.
+    -->
+    <appender name="ROLLING_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+
+        <!-- Поточний активний файл -->
+        <file>${LOG_FILE}</file>
+
+        <encoder>
+            <charset>UTF-8</charset>
+            <pattern>${LOG_PATTERN}</pattern>
+        </encoder>
+
+        <!--
+            Політика ротації:
+            - новий файл кожен день
+            - додатково новий файл, якщо розмір перевищив 10MB
+        -->
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+
+            <!-- Архівні файли -->
+            <fileNamePattern>${LOG_DIR}/archive/${APP_NAME}.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+
+            <!-- Максимальний розмір одного log-файлу за день -->
+            <maxFileSize>10MB</maxFileSize>
+
+            <!-- Скільки днів зберігати архіви -->
+            <maxHistory>30</maxHistory>
+
+            <!-- Загальний максимальний розмір усіх архівів -->
+            <totalSizeCap>1GB</totalSizeCap>
+
+        </rollingPolicy>
+    </appender>
+
+    <!--
+        Приклад окремого рівня для твого пакета.
+        Заміни com.example на свій package.
+    -->
+    <logger name="lk.tech" level="DEBUG" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="ROLLING_FILE"/>
+    </logger>
+
+    <!--
+        Приглушення занадто шумних бібліотек.
+        Це необовʼязково, але часто корисно.
+    -->
+    <logger name="org.hibernate" level="WARN"/>
+    <logger name="org.springframework" level="INFO"/>
+    <logger name="com.zaxxer.hikari" level="INFO" />
+
+    <!--
+        Root logger — дефолтний логер для всього, що не налаштовано окремо.
+    -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="ROLLING_FILE"/>
+    </root>
+
+</configuration>
